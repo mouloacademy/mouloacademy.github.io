@@ -12,6 +12,7 @@ Version 1 : vous êtes le seul enseignant, mais tout est prévu pour en accueill
 | **Supabase** | comptes élèves, base de données des cours, sécurité | gratuit pour démarrer |
 | **Stripe** | paiement par carte | commission Stripe par vente |
 | **CinetPay** | paiement Mobile Money (Afrique) | commission CinetPay par vente |
+| **SasPay** | autre prestataire Mobile Money (XAF et XOF) | frais selon le compte marchand |
 
 La sécurité est gérée **dans la base de données** : le lien d'une vidéo payante n'est envoyé qu'aux élèves qui ont acheté le cours. Le prix est relu côté serveur au moment du paiement, donc personne ne peut le modifier dans son navigateur.
 
@@ -132,6 +133,15 @@ Dans `assets/config.js`, mettez `MOBILE_MONEY: true`, puis enregistrez sur GitHu
 
 ### 5f. Tester
 Achetez un cours à petit prix avec votre propre numéro Mobile Money : vous êtes envoyé sur la page CinetPay, vous validez avec votre code secret, puis vous revenez sur la page Merci et le cours apparaît dans **Mes cours**. Le paiement apparaît dans la table `purchases` avec `provider = cinetpay` et dans les statistiques (total en FCFA séparé du total en euros). Remboursement Mobile Money : faites-le depuis le back-office CinetPay, puis supprimez la ligne de la table `enrollments` de l'élève.
+
+### Utiliser SasPay pour le Mobile Money
+
+1. Dans Supabase, appliquez la migration Mobile Money ci-dessus, puis `supabase/migrations/2026-12-06-saspay.sql`. Déployez la fonction `saspay-payment`. Elle vérifie le jeton de l'élève avec Supabase Auth.
+2. Dans les secrets de la fonction, renseignez `SITE_URL` avec l'adresse publique du site et `SASPAY_SECRET_KEY` avec la clé d'encaissement délivrée par SasPay. Pour utiliser une clé de test, déployez sur un projet Supabase de test et définissez `SASPAY_ALLOW_SANDBOX=true` dans ce projet.
+3. Dans `assets/config.js`, choisissez `MOBILE_MONEY_PROVIDER: "saspay"` et `MOBILE_MONEY: true`. Vérifiez la liste des pays réellement activés sur votre compte marchand avant publication.
+4. En environnement de test, vérifiez un achat réussi, un paiement abandonné et l'ouverture de **Mes cours** après avoir fermé la page de paiement. Le retour sur le site ou l'ouverture de **Mes cours** déclenche une vérification serveur de la session SasPay. Une session confirmée crée l'accès et enregistre l'achat ensemble.
+
+[Documentation officielle de SasPay](https://docs.saspay.me/api-reference/payments/checkout-create)
 
 ---
 

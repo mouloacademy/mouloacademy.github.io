@@ -16,6 +16,8 @@ export const CONFIG = {
   // mettez MOBILE_MONEY à true une fois le compte CinetPay ouvert et les
   // fonctions "mobile-payment" et "mobile-webhook" déployées (voir LISEZMOI.md).
   MOBILE_MONEY: false,
+  // Choisir "saspay" après installation de la fonction et de la migration SasPay.
+  MOBILE_MONEY_PROVIDER: "cinetpay",
 
   // Taux fixe euro / franc CFA (XAF et XOF ont la même parité).
   EUR_TO_FCFA: 655.957,
