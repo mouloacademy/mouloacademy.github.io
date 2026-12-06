@@ -33,12 +33,22 @@
   </footer>
 
   <script type="module">
-    import { supabase, renderLayout, requireUser, courseCard, $ } from "./assets/app.js";
+    import { supabase, renderLayout, requireUser, courseCard, CONFIG, $ } from "./assets/app.js";
 
     const { profile } = await renderLayout();
     const user = supabase ? await requireUser() : null;
     if (user) {
       $("#hello").textContent = "Bonjour " + (profile?.full_name || user.email) + ", retrouvez ici les cours auxquels vous avez accès.";
+      if (CONFIG.MOBILE_MONEY_PROVIDER === "saspay") {
+        const { data: pending } = await supabase.from("purchases").select("id")
+          .eq("user_id", user.id).eq("provider", "saspay").eq("status", "pending")
+          .order("created_at", { ascending: false }).limit(5);
+        if (pending?.length) {
+          await Promise.allSettled(pending.map(({ id }) => supabase.functions.invoke("saspay-payment", {
+            body: { action: "verify", purchase_id: id },
+          })));
+        }
+      }
       const { data = [] } = await supabase
         .from("enrollments")
         .select("course:courses(id, slug, title, subtitle, cover_url, price_cents, currency, teacher:profiles(full_name))")

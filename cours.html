@@ -126,7 +126,7 @@
             ? `<a class="btn" href="lecon.html?c=${encodeURIComponent(slug)}&l=${first.id}">Accéder au cours</a>`
             : `<p class="badge badge-success">Vous êtes inscrit</p>`;
         } else {
-          // Choix du moyen de paiement : carte (Stripe) ou Mobile Money (CinetPay)
+          const useSasPay = CONFIG.MOBILE_MONEY_PROVIDER === "saspay";
           const pays = CONFIG.PAYS_MOBILE_MONEY || [];
           const guess = guessMobileCountry();
           let method = mobileOk && guess.probable ? "mobile" : "carte";
@@ -143,10 +143,10 @@
               <label>Votre pays
                 <select id="pm-pays">${pays.map((p) => `<option value="${p.iso}">${escapeHtml(p.nom)}</option>`).join("")}</select>
               </label>
-              <label><span>Numéro Mobile Money <span class="muted" style="font-weight:400">(facultatif)</span></span>
+              ${useSasPay ? "" : `<label><span>Numéro Mobile Money <span class="muted" style="font-weight:400">(facultatif)</span></span>
                 <span class="phone-field"><span id="pm-indicatif"></span><input id="pm-tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="6 90 00 00 00"></span>
               </label>
-              <p class="muted" id="pm-ops" style="font-size:.85rem;margin:0"></p>
+              <p class="muted" id="pm-ops" style="font-size:.85rem;margin:0"></p>`}
             </div>` : "") + `
             <button class="btn" id="buy" style="width:100%;margin-top:14px">${course.price_cents ? "Acheter ce cours" : "S'inscrire gratuitement"}</button>
             <p class="muted hidden" id="pay-hint" style="font-size:.85rem;margin:8px 0 0"></p>`;
@@ -160,13 +160,15 @@
             $("#pay-mobile").classList.toggle("hidden", method !== "mobile");
             const p = paysCourant();
             $("#pm-pays").value = p.iso;
-            $("#pm-indicatif").textContent = p.indicatif;
-            $("#pm-ops").textContent = "Accepté : " + p.operateurs.join(", ") + ". Vous confirmez avec votre code secret sur votre téléphone.";
+            if (!useSasPay) {
+              $("#pm-indicatif").textContent = p.indicatif;
+              $("#pm-ops").textContent = "Accepté : " + p.operateurs.join(", ") + ". Vous confirmez avec votre code secret sur votre téléphone.";
+            }
             $("#buy").textContent = method === "mobile"
               ? "Payer " + formatFcfa(fcfa) + " par Mobile Money"
               : "Payer " + formatPrice(course.price_cents, course.currency) + " par carte";
             $("#pay-hint").textContent = method === "mobile"
-              ? "Vous serez redirigé vers la page de paiement sécurisée CinetPay."
+              ? "Vous serez redirigé vers la page de paiement sécurisée " + (useSasPay ? "SasPay." : "CinetPay.")
               : "Vous serez redirigé vers la page de paiement sécurisée Stripe.";
             $("#pay-hint").classList.remove("hidden");
           }
@@ -191,10 +193,11 @@
             // Cours payant : la page de paiement est créée côté serveur (le prix est lu dans la base)
             const mobile = mobileOk && method === "mobile";
             const body = mobile
-              ? { course_id: course.id, country: paysCourant().iso, phone: ($("#pm-tel").value || "").replace(/\D/g, "").replace(/^0+/, "") }
+              ? { course_id: course.id, country: paysCourant().iso, phone: ($("#pm-tel")?.value || "").replace(/\D/g, "").replace(/^0+/, "") }
               : { course_id: course.id };
             if (mobile) rememberMobileCountry(body.country);
-            const { data, error } = await supabase.functions.invoke(mobile ? "mobile-payment" : "create-checkout", { body });
+            const mobileFunction = useSasPay ? "saspay-payment" : "mobile-payment";
+            const { data, error } = await supabase.functions.invoke(mobile ? mobileFunction : "create-checkout", { body });
             if (error || !data?.url) {
               let detail = "";
               try { detail = (await error?.context?.json())?.error || ""; } catch { /* réponse non JSON */ }
