@@ -49,10 +49,11 @@ Deno.serve(async (req) => {
       }
 
       const result = await fetch(sessions + purchase.provider_tx + "/", {
-        headers, redirect: "error", signal: AbortSignal.timeout(8000),
+        headers, redirect: "error", signal: AbortSignal.timeout(20000),
       });
       if (!result.ok) return json({ error: "Vérification indisponible." }, 502);
-      const session = await result.json();
+      const response = await result.json();
+      const session = response.data ?? response;
       if (session.id !== purchase.provider_tx || session.metadata?.moulo_purchase_id !== purchase.id ||
           Number(session.amount) !== purchase.amount_cents || session.currency !== purchase.currency.toUpperCase()) {
         return json({ error: "Les références de paiement ne correspondent pas." }, 502);
@@ -94,7 +95,7 @@ Deno.serve(async (req) => {
     const returnUrl = new URL(site + "/merci.html");
     returnUrl.search = new URLSearchParams({ c: course.slug, saspay: id }).toString();
     const result = await fetch(sessions, {
-      method: "POST", headers, redirect: "error", signal: AbortSignal.timeout(8000),
+      method: "POST", headers, redirect: "error", signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
         amount: amount.toFixed(2), currency, country: body.country,
         description: ("Cours " + course.title).slice(0, 120),
@@ -106,10 +107,13 @@ Deno.serve(async (req) => {
       }),
     });
     if (!result.ok) return json({ error: "SasPay n'a pas pu ouvrir le paiement." }, 502);
-    const session = await result.json();
-    const checkout = new URL(session.checkout_url);
-    if (!uuid(session.id) || checkout.origin !== "https://pay.saspay.me" ||
-        checkout.username || checkout.password || !checkout.pathname.startsWith("/checkout/")) {
+    const response = await result.json();
+    const session = response.data ?? response;
+    const checkout = typeof session.checkout_url === "string" ? URL.parse(session.checkout_url) : null;
+    const origin = sandbox ? "https://sandbox-checkout.saspay.me" : "https://pay.saspay.me";
+    const validPath = sandbox ? /^\/[A-Za-z0-9_=-]+\/?$/ : /^\/checkout\/[A-Za-z0-9_=-]+\/?$/;
+    if (!uuid(session.id) || !checkout || checkout.origin !== origin ||
+        checkout.username || checkout.password || !validPath.test(checkout.pathname)) {
       return json({ error: "Lien de paiement SasPay invalide." }, 502);
     }
     const { error: insertError } = await admin.from("purchases").insert({
