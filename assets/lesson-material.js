@@ -34,8 +34,11 @@ export function showLessonMaterial(container, material) {
   } else {
     addLinks(docLinks, "Pour suivre cette procédure dans AWS, consulte le guide associé à cette leçon.");
   }
-  const figure = material.figure;
-  if (/^data:image\/(png|jpeg);base64,/.test(figure?.src || "")) {
+  const figures = [material.figure, material.builderFigure].filter(Boolean);
+  if (!figures.length) add("p", material.caption);
+  for (const figure of figures) {
+    if (!/^data:image\/(png|jpeg);base64,/.test(figure.src || "")) continue;
+    add("h2", figure.title);
     const photo = document.createElement("img");
     photo.src = figure.src;
     photo.alt = figure.alt;
@@ -73,8 +76,6 @@ export function showLessonMaterial(container, material) {
     }
     container.append(list);
     add("p", figure.credit || "Capture AWS Samples · exemple de l’ancienne console");
-  } else {
-    add("p", material.caption);
   }
 
   add("pre", material.code);
