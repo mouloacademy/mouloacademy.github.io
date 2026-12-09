@@ -34,7 +34,7 @@ export function showLessonMaterial(container, material) {
   } else {
     addLinks(docLinks, "Pour suivre cette procédure dans AWS, consulte le guide associé à cette leçon.");
   }
-  const figures = [material.figure, material.builderProfileFigure, material.builderNavFigure, material.builderFigure].filter(Boolean);
+  const figures = [material.figure, material.builderProfileFigure, material.builderNavFigure, material.builderFigure, material.regionFigure, material.budgetFigure].filter(Boolean);
   if (!figures.length) add("p", material.caption);
   for (const figure of figures) {
     if (!/^data:image\/(png|jpeg);base64,/.test(figure.src || "")) continue;
