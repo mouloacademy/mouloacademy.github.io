@@ -48,6 +48,7 @@
   <script type="module">
     import { supabase, renderLayout, param, escapeHtml, videoPlayerHtml, $ } from "./assets/app.js";
 
+    import { showLessonMaterial } from "./assets/lesson-material.js";
     const { user } = await renderLayout();
     const slug = param("c");
     const lessonId = param("l");
@@ -72,13 +73,18 @@
 
       // La base ne renvoie la vidéo que si l'élève a acheté le cours (ou si c'est un aperçu gratuit)
       const { data: media } = await supabase.from("lesson_videos").select("video_url").eq("lesson_id", lesson.id).maybeSingle();
-      if (media?.video_url) {
+      const { data: protectedLesson } = await supabase.from("lesson_materials")
+        .select("material").eq("lesson_id", lesson.id).maybeSingle();
+      const material = protectedLesson?.material;
+      if (material) {
+        showLessonMaterial($("#player"), material);
+      } else if (media?.video_url) {
         $("#player").innerHTML = videoPlayerHtml(media.video_url);
         $("#l-notes").textContent = lesson.notes || "";
       } else {
         $("#player").innerHTML = `<div class="card" style="text-align:center">
           <h2>🔒 Leçon réservée aux inscrits</h2>
-          <p class="muted">Achetez le cours pour accéder à toutes les vidéos.</p>
+          <p class="muted">Achetez le cours pour accéder à toutes les leçons.</p>
           <a class="btn" href="${courseLink}">Voir le cours</a></div>`;
       }
 
@@ -88,12 +94,29 @@
         const { data: prog = [] } = await supabase.from("lesson_progress").select("lesson_id").eq("user_id", user.id)
           .in("lesson_id", lessons.map((l) => l.id));
         doneIds = new Set(prog.map((p) => p.lesson_id));
-        if (media?.video_url) {
+        if (material || media?.video_url) {
           const btn = $("#done");
           btn.classList.remove("hidden");
-          const refresh = () => { btn.textContent = doneIds.has(lesson.id) ? "✓ Terminée" : "Marquer comme terminée"; btn.classList.toggle("btn-outline", doneIds.has(lesson.id)); };
+          const refresh = () => { if (material) { btn.textContent = index < lessons.length - 1 ? "Terminer et continuer" : "Valider la dernière étape"; return; } btn.textContent = doneIds.has(lesson.id) ? "✓ Terminée" : "Marquer comme terminée"; btn.classList.toggle("btn-outline", doneIds.has(lesson.id)); };
           refresh();
           btn.onclick = async () => {
+            if (material) {
+              btn.disabled = true;
+              const { error } = await supabase.from("lesson_progress")
+                .upsert({ user_id: user.id, lesson_id: lesson.id }, { ignoreDuplicates: true });
+              btn.disabled = false;
+              if (error) {
+                btn.textContent = "Réessayer l’enregistrement";
+                return;
+              }
+              doneIds.add(lesson.id);
+              if (next) location.href = $("#next").href;
+              else {
+                refresh();
+                renderList();
+              }
+              return;
+            }
             if (doneIds.has(lesson.id)) {
               await supabase.from("lesson_progress").delete().eq("user_id", user.id).eq("lesson_id", lesson.id);
               doneIds.delete(lesson.id);
@@ -107,6 +130,7 @@
       }
 
       function renderList() {
+        if (material && doneIds.size === lessons.length) $("#done").textContent = "Formation terminée";
         $("#lessons").innerHTML = lessons.map((l, i) => `
           <li class="${l.id === lesson.id ? "active" : ""}">
             <a href="lecon.html?c=${encodeURIComponent(slug)}&l=${l.id}">${i + 1}. ${escapeHtml(l.title)}</a>
