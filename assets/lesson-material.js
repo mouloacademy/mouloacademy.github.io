@@ -7,7 +7,33 @@ export function showLessonMaterial(container, material) {
     return element;
   }
 
+  const links = (material.links || []).filter(({ href }) => href.startsWith("https://"));
+  const docLinks = links.filter(({ href }) => !new URL(href).hostname.endsWith("youtube.com"));
+  const videoLinks = links.filter(({ href }) => new URL(href).hostname.endsWith("youtube.com"));
+
+  function addLinks(items, description) {
+    if (!items.length) return;
+    const paragraph = document.createElement("p");
+    paragraph.append(description + " ");
+    items.forEach(({ href, label }, index) => {
+      if (index) paragraph.append(" · ");
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = label;
+      paragraph.append(link);
+    });
+    container.append(paragraph);
+  }
+
   add("p", material.intro);
+  const signup = docLinks.find(({ label }) => label === "Ouvrir le formulaire AWS");
+  const console = docLinks.find(({ label }) => label === "Ouvrir la console AWS");
+  if (signup) {
+    addLinks([signup], "Pour saisir ton adresse e-mail et commencer l’inscription, ouvre le formulaire officiel.");
+    addLinks(docLinks.filter(({ label }) => label === "Guide d’inscription officiel"), "Pour vérifier les étapes d’activation ou les justificatifs demandés, consulte le guide AWS.");
+  } else {
+    addLinks(docLinks, "Pour suivre cette procédure dans AWS, consulte le guide associé à cette leçon.");
+  }
   const figure = material.figure;
   if (figure?.src?.startsWith("data:image/png;base64,")) {
     const photo = document.createElement("img");
@@ -54,6 +80,8 @@ export function showLessonMaterial(container, material) {
   add("pre", material.code);
   add("h2", "À réaliser");
   add("p", material.task);
+  if (console) addLinks([console], "Une fois ton compte activé, connecte-toi ici pour vérifier ton accès.");
+  addLinks(videoLinks, "Pour voir le geste décrit dans cet exercice, ouvre directement le passage de la démonstration.");
   if (material.answer) {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
@@ -64,14 +92,5 @@ export function showLessonMaterial(container, material) {
     container.append(details);
   }
 
-  for (const { href, label } of material.links || []) {
-    if (!href.startsWith("https://")) continue;
-    const link = document.createElement("a");
-    link.href = href;
-    link.textContent = label;
-    const paragraph = document.createElement("p");
-    paragraph.append(link);
-    container.append(paragraph);
-  }
   add("p", material.check);
 }
