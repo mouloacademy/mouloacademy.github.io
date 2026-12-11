@@ -83,6 +83,16 @@ export function showLessonMaterial(container, material) {
     add("p", figure.credit || "Capture AWS Samples · exemple de l’ancienne console");
   }
 
+  if (Array.isArray(material.method) && material.method.length) {
+    add("h2", "Méthode pas à pas");
+    const steps = document.createElement("ol");
+    for (const step of material.method) {
+      const row = document.createElement("li");
+      row.textContent = step;
+      steps.append(row);
+    }
+    container.append(steps);
+  }
   add("pre", material.code);
   add("h2", "À réaliser");
   add("p", material.task);
@@ -99,4 +109,27 @@ export function showLessonMaterial(container, material) {
   }
 
   add("p", material.check);
+  if (material.book?.title && material.book?.description) {
+    const card = document.createElement("section");
+    card.className = "card";
+    const title = document.createElement("h2");
+    title.textContent = material.book.title;
+    const description = document.createElement("p");
+    description.textContent = material.book.description;
+    card.append(title, description);
+    for (const [label, href] of [
+      ["Télécharger le livre inclus", material.book.courseUrl],
+      ["Feuilleter un extrait", material.book.previewUrl],
+      ["Voir la boutique Maketou", material.book.storeUrl],
+    ]) {
+      if (!href || !href.startsWith("https://")) continue;
+      const link = document.createElement("a");
+      link.className = "btn btn-outline";
+      link.style.margin = "4px";
+      link.href = href;
+      link.textContent = label;
+      card.append(link);
+    }
+    container.append(card);
+  }
 }
