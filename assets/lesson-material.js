@@ -26,6 +26,10 @@ export function showLessonMaterial(container, material) {
   }
 
   add("p", material.intro);
+  if (material.example) {
+    add("h2", "Cas pratique");
+    add("p", material.example);
+  }
   const signup = docLinks.find(({ label }) => label === "Ouvrir le formulaire AWS");
   const console = docLinks.find(({ label }) => label === "Ouvrir la console AWS");
   if (signup) {
@@ -37,10 +41,11 @@ export function showLessonMaterial(container, material) {
   const figures = [material.figure, material.builderProfileFigure, material.builderNavFigure, material.builderFigure, material.regionFigure, material.budgetFigure].filter(Boolean);
   if (!figures.length) add("p", material.caption);
   for (const figure of figures) {
-    if (!/^data:image\/(png|jpeg);base64,/.test(figure.src || "")) continue;
+    const source = figure.src || "";
+    if (!/^data:image\/(png|jpeg);base64,/.test(source) && !/^prospection\/etape-[1-8]\.png$/.test(source)) continue;
     add("h2", figure.title);
     const photo = document.createElement("img");
-    photo.src = figure.src;
+    photo.src = source;
     photo.alt = figure.alt;
     photo.style.maxWidth = "100%";
     photo.style.height = "auto";
