@@ -58,7 +58,7 @@
     async function load() {
       if (!supabase || !slug || !lessonId) { $("#l-title").textContent = "Leçon introuvable"; return; }
 
-      const { data: course } = await supabase.from("courses").select("id, title, teacher_id").eq("slug", slug).maybeSingle();
+      const { data: course } = await supabase.from("courses").select("id, title, teacher_id, price_cents").eq("slug", slug).maybeSingle();
       if (!course) { $("#l-title").textContent = "Cours introuvable"; return; }
       $("#c-title").textContent = course.title;
 
@@ -84,8 +84,8 @@
       } else {
         $("#player").innerHTML = `<div class="card" style="text-align:center">
           <h2>🔒 Leçon réservée aux inscrits</h2>
-          <p class="muted">Achetez le cours pour accéder à toutes les leçons.</p>
-          <a class="btn" href="${courseLink}">Voir le cours</a></div>`;
+          <p class="muted">${course.price_cents ? "Achetez le cours pour accéder à toutes les leçons." : "Inscrivez-vous pour accéder à toutes les leçons."}</p>
+          <a class="btn" href="${courseLink}#achat">${course.price_cents ? "Acheter ce cours" : "S’inscrire gratuitement"}</a></div>`;
       }
 
       // Progression

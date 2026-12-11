@@ -37,7 +37,7 @@
           </div>
         </div>
 
-        <aside class="course-aside card">
+        <aside class="course-aside card" id="achat">
           <img id="c-cover" class="course-cover hidden" alt="" style="border-radius:10px;margin-bottom:16px">
           <p class="price" id="c-price" style="margin-bottom:4px"></p>
           <p class="muted hidden" id="c-price-fcfa" style="margin-top:0"></p>
@@ -111,7 +111,7 @@
         $("#c-lessons").innerHTML = lessons.length ? lessons.map((l, i) => {
           const open = enrolled || l.is_free_preview;
           const label = `${i + 1}. ${escapeHtml(l.title)}`;
-          const link = open ? `<a href="lecon.html?c=${encodeURIComponent(slug)}&l=${l.id}">${label}</a>` : `<span>${label}</span>`;
+          const link = open ? `<a href="lecon.html?c=${encodeURIComponent(slug)}&l=${l.id}">${label}</a>` : `<a href="#achat" aria-label="${label} — ${course.price_cents ? "Acheter ce cours" : "S’inscrire gratuitement"}">${label}</a>`;
           const tag = l.is_free_preview && !enrolled ? `<span class="badge">Aperçu gratuit</span>`
                     : open ? "" : `<span class="muted">🔒</span>`;
           const dur = l.duration_min ? `<span class="muted" style="font-size:.85rem">${l.duration_min} min</span>` : "";
@@ -188,12 +188,9 @@
               $("#pm-indicatif").textContent = p.indicatif;
               $("#pm-ops").textContent = "Accepté : " + p.operateurs.join(", ") + ". Vous confirmez avec votre code secret sur votre téléphone.";
             }
-            $("#buy").textContent = method === "mobile"
-              ? "Payer " + formatFcfa(fcfa) + " par Mobile Money"
-              : "Payer " + formatPrice(course.price_cents, course.currency) + " par carte";
             $("#pay-hint").textContent = method === "mobile"
-              ? "Vous serez redirigé vers la page de paiement sécurisée " + (useSasPay ? "SasPay." : "CinetPay.")
-              : "Vous serez redirigé vers la page de paiement sécurisée Stripe.";
+              ? "Montant par Mobile Money : " + formatFcfa(fcfa) + " via " + (useSasPay ? "SasPay." : "CinetPay.")
+              : "Montant par carte : " + formatPrice(course.price_cents, course.currency) + " via Stripe.";
             $("#pay-hint").classList.remove("hidden");
           }
           if (course.price_cents && mobileOk) {
@@ -202,6 +199,15 @@
             refreshPay();
           }
 
+          function showPurchase() {
+            $("#achat").scrollIntoView({ block: "start" });
+            $("#buy").focus({ preventScroll: true });
+          }
+          $("#c-lessons").addEventListener("click", (event) => {
+            if (event.target.closest('a[href="#achat"]')) requestAnimationFrame(showPurchase);
+          });
+          if (location.hash === "#achat") requestAnimationFrame(showPurchase);
+
           $("#buy").addEventListener("click", async () => {
             if (!user) { location.href = "connexion.html?mode=inscription&retour=" + encodeURIComponent("cours.html?c=" + slug); return; }
             const btn = $("#buy");
@@ -209,7 +215,7 @@
 
             if (!course.price_cents) {
               const { error } = await supabase.from("enrollments").insert({ user_id: user.id, course_id: course.id, source: "free" });
-              if (error) { showNotice(msg, "Inscription impossible : " + error.message, "error"); btn.disabled = false; return; }
+              if (error) { showNotice(msg, "Inscription impossible : " + error.message, "error"); btn.disabled = false; btn.textContent = "S’inscrire gratuitement"; return; }
               location.reload();
               return;
             }
@@ -227,7 +233,8 @@
               try { detail = (await error?.context?.json())?.error || ""; } catch { /* réponse non JSON */ }
               showNotice(msg, "Le paiement n'a pas pu démarrer. " + (detail ? detail + " " : "") + "Réessayez dans un instant.", "error");
               btn.disabled = false;
-              if (mobileOk) refreshPay(); else btn.textContent = "Acheter ce cours";
+              btn.textContent = "Acheter ce cours";
+              if (mobileOk) refreshPay();
               return;
             }
             location.href = data.url;
