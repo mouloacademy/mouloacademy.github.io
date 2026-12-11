@@ -125,6 +125,30 @@
           action.innerHTML = first
             ? `<a class="btn" href="lecon.html?c=${encodeURIComponent(slug)}&l=${first.id}">Accéder au cours</a>`
             : `<p class="badge badge-success">Vous êtes inscrit</p>`;
+          if (slug === "prospection-client" && user) {
+            const download = document.createElement("button");
+            download.className = "btn btn-outline";
+            download.textContent = "Télécharger le livre inclus";
+            const status = document.createElement("p");
+            status.setAttribute("role", "status");
+            action.append(download, status);
+            download.addEventListener("click", async () => {
+              download.disabled = true;
+              status.textContent = "";
+              try {
+                const { data, error } = await supabase.storage
+                  .from("prospection-course")
+                  .createSignedUrl("guide.pdf", 120, { download: "Du-premier-contact-au-client-fidele-AndrewLex.pdf" });
+                if (error || !data?.signedUrl) throw error || new Error("Lien absent");
+                location.assign(data.signedUrl);
+              } catch {
+                status.textContent = "Le téléchargement a échoué. Réessayez dans un instant.";
+              } finally {
+                download.disabled = false;
+              }
+            });
+          }
+
         } else {
           const useSasPay = CONFIG.MOBILE_MONEY_PROVIDER === "saspay";
           const pays = CONFIG.PAYS_MOBILE_MONEY || [];
