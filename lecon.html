@@ -78,6 +78,10 @@
       const material = protectedLesson?.material;
       if (material) {
         showLessonMaterial($("#player"), material);
+        if (slug === "astuces-it" && lesson.id === "67deb228-ecf6-4332-be69-02381398209f") {
+          const { showITGuide } = await import("./assets/astuces-it-lesson.js?v=dance-guide");
+          showITGuide($("#player"), supabase, "dance");
+        }
       } else if (media?.video_url) {
         $("#player").innerHTML = videoPlayerHtml(media.video_url);
         $("#l-notes").textContent = lesson.notes || "";
