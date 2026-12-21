@@ -1,18 +1,22 @@
 const assistant = document.querySelector('#assistant-scrum');
-assistant.addEventListener('submit', (event) => {
+assistant.addEventListener('submit', async (event) => {
   event.preventDefault();
   const question = document.querySelector('#question-scrum').value.trim();
   if (!question) return;
+
   const title = document.querySelector('main h1').textContent.trim();
-  const lesson = document.querySelector('main article').textContent.trim();
-  const instructions = "Tu es un tuteur Scrum indépendant. Réponds en français à partir du Guide Scrum 2020. Distingue les règles Scrum des pratiques facultatives. Si la question demande un quiz, attends la réponse avant de corriger.";
-  const prompt = [instructions, title, lesson, question].join("\n\n");
-  const destination = new URL('https://chatgpt.com/');
-  destination.searchParams.set('q', prompt);
-  const externalLink = document.createElement('a');
-  externalLink.href = destination.href;
-  externalLink.target = '_blank';
-  externalLink.rel = 'noopener noreferrer';
-  externalLink.click();
-  document.querySelector('#assistant-status').textContent = 'La question s’ouvre dans ChatGPT.';
+  const lesson = document.querySelector('main article').innerText.trim();
+  const instructions = 'Réponds en français comme un tuteur Scrum. Appuie-toi sur le Guide Scrum 2020 et distingue les règles des pratiques facultatives.';
+  const field = document.querySelector('#assistant-prompt');
+  const status = document.querySelector('#assistant-status');
+  field.value = [instructions, title, lesson, question].join('\n\n');
+  field.hidden = false;
+  try {
+    await navigator.clipboard.writeText(field.value);
+    status.textContent = 'Question copiée. Ouvre ChatGPT, colle-la et envoie-la.';
+  } catch {
+    field.focus();
+    field.select();
+    status.textContent = 'Sélectionne et copie la question ci-dessous, puis colle-la dans ChatGPT.';
+  }
 });
